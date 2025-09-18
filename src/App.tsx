@@ -1,150 +1,150 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import React, { useState } from "react";
 
-// Types
-type RecordType = {
-  desc: string;
+type Sale = {
+  id: number;
+  date: string;
+  shoeCount: number;
+  value: number;
+  total: number;
+};
+
+type Expense = {
+  id: number;
+  date: string;
+  description: string;
   amount: number;
 };
 
-type FormType = "Sale" | "Expense" | "Production" | null;
+const Dashboard: React.FC = () => {
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
 
-// Utility: Save/Load from localStorage
-function useLocalStorage<T>(key: string, initialValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      return initialValue;
-    }
-  });
-
-  useEffect(() => {
-    window.localStorage.setItem(key, JSON.stringify(storedValue));
-  }, [key, storedValue]);
-
-  return [storedValue, setStoredValue];
-}
-
-export default function App() {
-  const [sales, setSales] = useLocalStorage<RecordType[]>("sales", []);
-  const [expenses, setExpenses] = useLocalStorage<RecordType[]>("expenses", []);
-  const [production, setProduction] = useLocalStorage<RecordType[]>("production", []);
-
-  const [formType, setFormType] = useState<FormType>(null);
-  const [formData, setFormData] = useState<RecordType>({ desc: "", amount: 0 });
-
-  const addRecord = () => {
-    if (formType === "Sale") setSales([...sales, formData]);
-    if (formType === "Expense") setExpenses([...expenses, formData]);
-    if (formType === "Production") setProduction([...production, formData]);
-    setFormData({ desc: "", amount: 0 });
-    setFormType(null);
+  // Add dummy entry
+  const addSale = () => {
+    const newSale: Sale = {
+      id: sales.length + 1,
+      date: new Date().toISOString().split("T")[0],
+      shoeCount: 5,
+      value: 50,
+      total: 5 * 50,
+    };
+    setSales([...sales, newSale]);
   };
 
+  const addExpense = () => {
+    const newExpense: Expense = {
+      id: expenses.length + 1,
+      date: new Date().toISOString().split("T")[0],
+      description: "Sample Expense",
+      amount: 100,
+    };
+    setExpenses([...expenses, newExpense]);
+  };
+  // Delete functions with confirmation
+const deleteSale = (id: number) => {
+  if (window.confirm("Are you sure you want to delete this sale?")) {
+    setSales(sales.filter((s) => s.id !== id));
+  }
+};
+
+const deleteExpense = (id: number) => {
+  if (window.confirm("Are you sure you want to delete this expense?")) {
+    setExpenses(expenses.filter((e) => e.id !== id));
+  }
+};
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="w-48 bg-white shadow-md p-4">
-        <h2 className="text-xl font-bold mb-4">Inventory</h2>
-        <nav className="space-y-2">
-          <Button variant="outline" className="w-full">Dashboard</Button>
-          <Button variant="outline" className="w-full">Sales</Button>
-          <Button variant="outline" className="w-full">Production</Button>
-          <Button variant="outline" className="w-full">Expenses</Button>
-        </nav>
-      </aside>
+    <div className="min-h-screen bg-gray-100 p-8 space-y-10">
+      <h1 className="text-3xl font-bold">Business Dashboard</h1>
 
-      {/* Main Content */}
-      <main className="flex-1 p-6 space-y-6">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
-            <CardContent>
-              <p className="text-gray-500">Total Sales</p>
-              <p className="text-xl font-bold">{sales.length}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <p className="text-gray-500">Expenses</p>
-              <p className="text-xl font-bold">{expenses.length}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <p className="text-gray-500">Production</p>
-              <p className="text-xl font-bold">{production.length}</p>
-            </CardContent>
-          </Card>
+      {/* Sales Section */}
+      <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold">Sales</h2>
+          <button
+            onClick={addSale}
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg"
+          >
+            Add Sale
+          </button>
         </div>
-
-        {/* Add New Entry */}
-        <Dialog open={!!formType} onOpenChange={() => setFormType(null)}>
-          <div className="flex gap-2 mb-4">
-            <DialogTrigger asChild>
-              <Button onClick={() => setFormType("Sale")} className="bg-blue-600">+ Add Sale</Button>
-            </DialogTrigger>
-            <DialogTrigger asChild>
-              <Button onClick={() => setFormType("Expense")} className="bg-red-600">+ Add Expense</Button>
-            </DialogTrigger>
-            <DialogTrigger asChild>
-              <Button onClick={() => setFormType("Production")} className="bg-green-600">+ Add Production</Button>
-            </DialogTrigger>
-          </div>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add {formType}</DialogTitle>
-            </DialogHeader>
-            <form
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                addRecord();
-              }}
-            >
-              <input
-                className="w-full p-2 border rounded"
-                placeholder="Description"
-                value={formData.desc}
-                onChange={(e) => setFormData({ ...formData, desc: e.target.value })}
-              />
-              <input
-                className="w-full p-2 border rounded"
-                placeholder="Amount"
-                type="number"
-                value={formData.amount === 0 ? "" : formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: Number(e.target.value) })}
-              />
-              <Button type="submit" className="w-full">Save</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Tables */}
-        <section>
-          <h2 className="text-xl font-bold mb-2">Sales</h2>
-          <table className="w-full border">
-            <thead>
-              <tr className="bg-gray-200">
-                <th className="p-2 border">Description</th>
-                <th className="p-2 border">Amount</th>
+        <table className="w-full border-collapse rounded-lg overflow-hidden shadow-sm">
+          <thead>
+            <tr className="bg-gray-800 text-white">
+              <th className="p-2 border">Date</th>
+              <th className="p-2 border">Shoe Count</th>
+              <th className="p-2 border">Value</th>
+              <th className="p-2 border">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sales.map((s) => (
+              <tr key={s.id} className="text-center odd:bg-gray-50 even:bg-white hover:bg-blue-50 transition">
+                <td className="p-2 border">{s.date}</td>
+                <td className="p-2 border">{s.shoeCount}</td>
+                <td className="p-2 border">${s.value.toFixed(2)}</td>
+                <td className="p-2 border font-semibold">
+                  ${s.total.toFixed(2)}
+                </td>
+                <td className="p-2 border">
+                  <button
+                    onClick={() => deleteSale(s.id)}
+                    className="px-3 py-1 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {sales.map((s, i) => (
-                <tr key={i}>
-                  <td className="p-2 border">{s.desc}</td>
-                  <td className="p-2 border">{s.amount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </main>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Expenses Section */}
+      <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-200">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold">Expenses</h2>
+          <button
+            onClick={addExpense}
+            className="px-4 py-2 rounded-xl text-white font-medium shadow-md transition 
+           hover:scale-105 hover:shadow-lg active:scale-95
+           bg-blue-500 hover:bg-blue-600"
+          >
+            Add Expense
+          </button>
+        </div>
+        <table className="w-full border">
+          <thead>
+            <tr className="bg-gray-800 text-white">
+              <th className="p-2 border">Date</th>
+              <th className="p-2 border">Description</th>
+              <th className="p-2 border">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {expenses.map((e) => (
+              <tr key={e.id} className="text-center odd:bg-gray-50 even:bg-white hover:bg-red-50 transition">
+                <td className="p-2 border">{e.date}</td>
+                <td className="p-2 border">{e.description}</td>
+                <td className="p-2 border font-semibold">
+                  ${e.amount.toFixed(2)}
+                </td>
+                <td className="p-2 border">
+                  <button
+                    onClick={() => deleteExpense(e.id)}
+                    className="px-3 py-1 rounded-xl text-white bg-red-500 shadow-md 
+           hover:bg-red-600 hover:scale-105 active:scale-95 transition"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
-}
+};
+
+export default Dashboard;
